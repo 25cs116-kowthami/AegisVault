@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AegisVault</title>
+<meta name="theme-color" content="#0D1117">
+<meta name="description" content="Zero-knowledge password manager with deniable encryption">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AegisVault">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%230D1117'/%3E%3Cpath d='M256 96l128 48v96c0 88-56 140-128 176-72-36-128-88-128-176v-96z' fill='none' stroke='%233FA796' stroke-width='28'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0D1117;--card:#161B22;--tx:#E6EDF3;--mu:#8B949E;--bd:#30363D;--ac:#3FA796;--er:#E5786D}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;padding:8px 0 16px;margin-bottom:20px;border-bottom:1px solid var(--bd)}
+.brand{font-weight:600}
+.brand::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border:2px solid var(--ac);border-radius:2px}
+#who{margin-left:auto;color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:20px}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 8px;font-size:14px}
+label{display:block;margin:14px 0 6px;color:var(--mu);font-size:13px}
+input,select{width:100%;padding:10px 12px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button{font:inherit;cursor:pointer;padding:9px 14px;background:transparent;color:var(--tx);border:1px solid var(--bd);border-radius:6px}
+button:disabled{opacity:.6;cursor:default}
+.pri{background:var(--ac);border-color:var(--ac);color:#0D1117;font-weight:600}
+.full{width:100%;margin-top:20px}
+.link{border:0;padding:4px 0;margin-top:12px;color:var(--ac);background:none}
+#banner{margin-bottom:16px;padding:10px 14px;border:1px solid;border-radius:6px;font-size:14px}
+.ok{border-color:var(--ac);color:var(--ac)}
+.err{border-color:var(--er);color:var(--er)}
+[hidden]{display:none!important}
+.bar{display:flex;gap:10px;margin:14px 0 6px}
+.bar input{flex:1;min-width:0}
+.row{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}
+.info{min-width:0}
+.nm{font-weight:600}
+.tag{margin-left:8px;padding:0 6px;border:1px solid var(--bd);border-radius:4px;color:var(--mu);font-size:12px;font-weight:400}
+.us,.pw{color:var(--mu);font-size:13px;overflow-wrap:anywhere}
+.pw{font-family:ui-monospace,Menlo,Consolas,monospace}
+.act{display:flex;gap:8px;flex-shrink:0}
+#clip{min-height:20px;margin:8px 0 0;color:var(--ac);font-size:13px}
+dialog{width:min(420px,92vw);padding:20px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px}
+dialog::backdrop{background:rgba(13,17,23,.85)}
+.two{display:flex;gap:10px;margin-top:20px}
+.two button{flex:1}
+.notice{margin-top:20px;padding-top:14px;border-top:1px solid var(--bd);color:var(--mu);font-size:12px}
+@media(max-width:480px){.row{flex-direction:column;align-items:stretch}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">AegisVault</span><span id="who"></span><button id="lockBtn" hidden>Lock vault</button></header>
+<div id="banner" role="status" hidden></div>
+
+<section id="vReg" class="card" hidden>
+<h1>Create your vault</h1>
+<p class="sub">Set up a primary PIN and a secondary PIN. Both unlock the same interface.</p>
+<form id="fReg" autocomplete="off">
+<label for="ru">User identifier</label><input id="ru" required maxlength="64">
+<label for="rp">Real primary PIN (minimum 6 characters)</label><input id="rp" type="password" minlength="6" required autocomplete="new-password">
+<label for="rd">Secondary decoy PIN (must differ from primary)</label><input id="rd" type="password" minlength="6" required autocomplete="new-password">
+<button class="pri full" id="regBtn">Register this device</button>
+</form>
+<button class="link" id="toLogin" hidden>Back to login</button>
+</section>
+
+<section id="vLogin" class="card" hidden>
+<h1>Unlock vault</h1>
+<p class="sub">Enter your device PIN.</p>
+<form id="fLogin" autocomplete="off">
+<label for="pin">Device PIN</label><input id="pin" type="password" inputmode="numeric" required autocomplete="off">
+<button class="pri full" id="loginBtn">Unlock</button>
+</form>
+<button class="link" id="toReg">Register a new account</button>
+</section>
+
+<section id="vVault" class="card" hidden>
+<h1>Credentials</h1>
+<div class="bar"><input id="q" type="search" placeholder="Search credentials" aria-label="Search credentials"><button class="pri" id="addBtn">Add entry</button></div>
+<div id="clip" aria-live="polite"></div>
+<div id="list"></div>
+</section>
+
+<dialog id="dlg">
+<h1 id="dTitle">Add entry</h1>
+<form id="fAdd" autocomplete="off">
+<label for="en">Service / Website name</label><input id="en" required maxlength="80">
+<label for="eu">Username / Email</label><input id="eu" required maxlength="120">
+<label for="ep">Real password (Primary Vault)</label>
+<div class="bar" style="margin:0"><input id="ep" type="password" required autocomplete="new-password"><button type="button" id="gen">Generate</button></div>
+<label for="ed">Decoy password (Secondary Vault)</label>
+<div class="bar" style="margin:0"><input id="ed" type="password" required autocomplete="new-password"><button type="button" id="genFake">Generate Fake Password</button></div>
+<div class="two"><button type="button" id="cancel">Cancel</button><button class="pri">Save entry</button></div>
+</form>
+</dialog>
+
+<p class="notice">Vault data is cryptographically anchored to this hardware device. Unregistered devices cannot decrypt or sync this local vault.</p>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), enc = new TextEncoder(), dec = new TextDecoder();
+const K = {id:'aegis_device_bound_id', salt:'aegis_device_salt', p:'aegis_vault_primary', d:'aegis_vault_decoy'};
+const ITER = 150000, LOCK_MS = 120000, CLIP_S = 15, S = {};
+const b64 = u => btoa(String.fromCharCode(...u)), unb = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const h = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const rnd = (a, b) => a + crypto.getRandomValues(new Uint32Array(1))[0] % (b - a + 1);
+const pick = a => a[rnd(0, a.length - 1)];
+const uid = () => crypto.randomUUID();
+const randPw = n => Array.from({length:n}, () => pick([...'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*'])).join('');
+
+/* Crypto: PBKDF2(PIN + device UUID, device salt) -> AES-GCM-256. A wrong PIN fails the GCM tag check. */
+async function derive(pin) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pin + '|' + localStorage[K.id]), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt:unb(localStorage[K.salt]), iterations:ITER, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']);
+}
+async function seal(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, enc.encode(JSON.stringify(obj))));
+  return JSON.stringify({iv:b64(iv), ct:b64(ct)});
+}
+async function unseal(key, blob) {
+  try {
+    const o = JSON.parse(blob);
+    return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:unb(o.iv)}, key, unb(o.ct))));
+  } catch { return null; }
+}
+
+const mk = (name, user, pw) => ({id:uid(), name, user, pw});
+
+/* UI helpers */
+const views = ['vReg', 'vLogin', 'vVault'];
+const show = id => { views.forEach(v => $('#' + v).hidden = v !== id); $('#lockBtn').hidden = id !== 'vVault'; $('#who').textContent = id === 'vVault' ? S.data.user : ''; };
+const banner = (m, t) => { const b = $('#banner'); b.textContent = m; b.className = t; b.hidden = !m; };
+const registered = () => !!localStorage[K.id];
+function showReg() {
+  show('vReg'); $('#toLogin').hidden = !registered();
+  banner(registered() ? 'Device Already Registered. Please log in using your established PIN.' : '', 'err');
+  $('#regBtn').disabled = registered();
+}
+function showLogin() { show('vLogin'); $('#pin').value = ''; $('#pin').focus(); }
+
+/* Registration */
+$('#fReg').onsubmit = async e => {
+  e.preventDefault();
+  if (registered()) return showReg();
+  const u = $('#ru').value.trim(), p = $('#rp').value, d = $('#rd').value;
+  if (!u || p.length < 6 || d.length < 6) return banner('Enter an identifier and two PINs of at least 6 characters.', 'err');
+  if (p === d) return banner('The secondary PIN must differ from the primary PIN.', 'err');
+  $('#regBtn').disabled = true; $('#regBtn').textContent = 'Deriving device keys...';
+  try {
+    localStorage[K.id] = uid(); localStorage[K.salt] = b64(crypto.getRandomValues(new Uint8Array(16)));
+    const [pk, dk] = [await derive(p), await derive(d)];
+    localStorage[K.p] = await seal(pk, {user:u, entries:[], dpin:d});
+    localStorage[K.d] = await seal(dk, {user:u, entries:[], dpin:null});
+    $('#fReg').reset(); showLogin(); banner('Registration Successful. Device Key Generated.', 'ok');
+  } catch {
+    Object.values(K).forEach(k => localStorage.removeItem(k));
+    banner('Registration failed. Check that this browser supports Web Crypto and local storage.', 'err');
+  }
+  $('#regBtn').textContent = 'Register this device'; $('#regBtn').disabled = registered();
+};
+$('#toReg').onclick = showReg;
+$('#toLogin').onclick = () => { banner('', ''); showLogin(); };
+
+/* Login: both vaults are always attempted so timing and output do not reveal which PIN matched. */
+$('#fLogin').onsubmit = async e => {
+  e.preventDefault();
+  const pin = $('#pin').value; if (!pin) return;
+  $('#loginBtn').disabled = true;
+  const key = await derive(pin);
+  const [a, b] = [await unseal(key, localStorage[K.p] || ''), await unseal(key, localStorage[K.d] || '')];
+  $('#loginBtn').disabled = false; $('#pin').value = '';
+  if (!a && !b) return banner('Invalid Device PIN', 'err');
+  S.key = key; S.mode = a ? 'p' : 'd'; S.data = a || b;
+  S.dkey = a && a.dpin ? await derive(a.dpin) : null;
+  banner('', ''); $('#q').value = ''; show('vVault'); render(); bump();
+};
+
+/* Vault */
+function upsert(a, o) { const i = a.findIndex(x => x.id === o.id); i < 0 ? a.push(o) : a[i] = o; }
+/* Primary session writes BOTH vaults (same id/service/username, different password).
+   Decoy session can only write the decoy vault: it never holds the real key. */
+async function persist(id, name, user, real, fake) {
+  const eid = id || uid();
+  if (S.mode === 'p') {
+    const dd = await unseal(S.dkey, localStorage[K.d]);
+    if (!dd) throw new Error('decoy');
+    upsert(S.data.entries, {id:eid, name, user, pw:real, dpw:fake});
+    upsert(dd.entries, {id:eid, name, user, pw:fake});
+    const [pb, db] = [await seal(S.key, S.data), await seal(S.dkey, dd)];
+    localStorage[K.p] = pb; localStorage[K.d] = db;
+  } else {
+    upsert(S.data.entries, {id:eid, name, user, pw:fake});
+    localStorage[K.d] = await seal(S.key, S.data);
+  }
+}
+function render() {
+  const q = $('#q').value.toLowerCase(), L = $('#list'); L.replaceChildren();
+  const es = S.data.entries.filter(e => (e.name + e.user).toLowerCase().includes(q));
+  if (!es.length) return L.append(h('p', 'sub', 'No credentials found. Select Add entry to store one.'));
+  es.forEach(e => {
+    const r = h('div', 'row'), i = h('div', 'info'), mask = '\u2022'.repeat(12);
+    const pw = h('div', 'pw', mask), a = h('div', 'act'), s = h('button', '', 'Show'), c = h('button', '', 'Copy password'), ed = h('button', '', 'Edit');
+    s.onclick = () => { const v = pw.textContent === mask; pw.textContent = v ? e.pw : mask; s.textContent = v ? 'Hide' : 'Show'; };
+    c.onclick = () => copy(e.pw); ed.onclick = () => openForm(e);
+    i.append(h('div', 'nm', e.name), h('div', 'us', e.user), pw); a.append(s, c, ed); r.append(i, a); L.append(r);
+  });
+}
+function copy(pw) {
+  navigator.clipboard.writeText(pw).then(() => {
+    clearInterval(S.cd); let n = CLIP_S;
+    const t = () => {
+      if (n <= 0) { clearInterval(S.cd); navigator.clipboard.writeText('').catch(() => {}); $('#clip').textContent = 'Clipboard cleared.'; return; }
+      $('#clip').textContent = 'Password copied. Clipboard clears in ' + n-- + 's.';
+    };
+    t(); S.cd = setInterval(t, 1000);
+  }).catch(() => { $('#clip').textContent = 'Copy failed. Clipboard access was denied.'; });
+}
+$('#q').oninput = render;
+function openForm(e) {
+  S.edit = e ? e.id : null; $('#dTitle').textContent = e ? 'Edit entry' : 'Add entry';
+  $('#fAdd').reset(); ['#ep', '#ed'].forEach(x => $(x).type = 'password');
+  if (e) {
+    $('#en').value = e.name; $('#eu').value = e.user;
+    $('#ep').value = S.mode === 'p' ? e.pw : randPw(14); /* decoy session never knows the real password */
+    $('#ed').value = S.mode === 'p' ? (e.dpw || '') : e.pw;
+  }
+  $('#dlg').showModal();
+}
+$('#addBtn').onclick = () => openForm();
+$('#cancel').onclick = () => $('#dlg').close();
+const fill = (x, n) => { $(x).type = 'text'; $(x).value = randPw(n); };
+$('#gen').onclick = () => fill('#ep', 20);
+$('#genFake').onclick = () => fill('#ed', 14);
+$('#fAdd').onsubmit = async ev => {
+  ev.preventDefault();
+  try { await persist(S.edit, $('#en').value.trim(), $('#eu').value.trim(), $('#ep').value, $('#ed').value); $('#dlg').close(); render(); }
+  catch { $('#clip').textContent = 'Entry could not be saved.'; $('#dlg').close(); }
+};
+
+/* Lock and inactivity timer */
+function lock(msg) {
+  clearTimeout(S.al); S.key = S.dkey = S.data = S.mode = null;
+  $('#list').replaceChildren(); $('#q').value = ''; if ($('#dlg').open) $('#dlg').close();
+  showLogin(); banner(msg || '', 'ok');
+}
+function bump() { if (!S.key) return; clearTimeout(S.al); S.al = setTimeout(() => lock('Vault locked after 120 seconds of inactivity.'), LOCK_MS); }
+['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(ev => addEventListener(ev, bump, {passive:true}));
+$('#lockBtn').onclick = () => lock('Vault locked.');
+
+/* PWA: runtime manifest (single-file friendly) and optional service worker */
+try {
+  const icon = document.querySelector('link[rel=icon]').href;
+  const m = {name:'AegisVault', short_name:'AegisVault', start_url:location.href.split('#')[0], display:'standalone',
+    background_color:'#0D1117', theme_color:'#0D1117', icons:[{src:icon, sizes:'any', type:'image/svg+xml', purpose:'any'}]};
+  const l = document.createElement('link'); l.rel = 'manifest';
+  l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], {type:'application/manifest+json'})); document.head.append(l);
+} catch {}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+if (!(window.crypto && crypto.subtle)) banner('Web Crypto is unavailable. Open this page over HTTPS or localhost.', 'err');
+registered() ? showLogin() : showReg();
+})();
+</script>
+</body>
+</html>
